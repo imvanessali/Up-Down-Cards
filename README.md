@@ -67,8 +67,13 @@ are not uploaded.
 ### GitHub Pages
 
 The workflow in `.github/workflows/deploy-pages.yml` runs tests, builds the app,
-and publishes `dist/` whenever `main` is updated. In repository settings, set
-Pages → Build and deployment → Source to **GitHub Actions**.
+and publishes `dist/` whenever `main` is updated. It also uses the
+`PROFILE_SITE_DEPLOY_KEY` repository secret to sync the same build into
+`imvanessali/imvanessali/Up-Down-Cards/`, which serves
+`https://imvanessa.li/Up-Down-Cards/`.
+
+In repository settings, set Pages → Build and deployment → Source to
+**GitHub Actions**.
 
 ## Project structure
 

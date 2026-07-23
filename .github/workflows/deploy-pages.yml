@@ -35,3 +35,23 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v5
+      - name: Checkout custom-domain site
+        uses: actions/checkout@v7
+        with:
+          repository: imvanessali/imvanessali
+          ssh-key: ${{ secrets.PROFILE_SITE_DEPLOY_KEY }}
+          path: profile-site
+      - name: Publish to imvanessa.li/Up-Down-Cards/
+        run: |
+          mkdir -p profile-site/Up-Down-Cards
+          rsync -a --delete dist/ profile-site/Up-Down-Cards/
+          cd profile-site
+          git add Up-Down-Cards
+          if git diff --cached --quiet; then
+            echo "Custom-domain site is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update UpDownCard from ${GITHUB_SHA::7}"
+          git push origin main
