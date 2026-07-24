@@ -3,6 +3,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  Copy,
   createIcons,
   Download,
   ExternalLink,
@@ -15,7 +16,7 @@ import {
 import { gsap } from 'gsap';
 import { parseStoredDecks, sampleCards, validateDeck } from './deck.js';
 
-const iconSet = { ArrowLeft, Check, ChevronDown, ChevronUp, Download, ExternalLink, HelpCircle, Plus, Share, Upload, X };
+const iconSet = { ArrowLeft, Check, ChevronDown, ChevronUp, Copy, Download, ExternalLink, HelpCircle, Plus, Share, Upload, X };
 const refreshIcons = () => createIcons({ icons: iconSet });
 
 refreshIcons();
@@ -325,6 +326,7 @@ refreshIcons();
 
     const fileInput = document.getElementById('fileInput');
     const uploadStatus = document.getElementById('uploadStatus');
+    const copyAiPromptLabel = document.getElementById('copyAiPromptLabel');
     const templateDeck = {
       _title: 'word',
       _blur: ['meaning', 'sentence'],
@@ -335,6 +337,37 @@ refreshIcons();
         sentence: 'Never abandon your dreams.',
       }],
     };
+    const aiDeckPrompt = `Turn the learning material I provide into an UpDownCard vocabulary deck.
+
+Return only valid JSON. Do not include Markdown code fences, commentary, or any text outside the JSON.
+
+Use this exact structure:
+{
+  "_title": "word",
+  "_blur": ["meaning", "sentence"],
+  "cards": [
+    {
+      "word": "abandon",
+      "phonetic": "/əˈbændən/",
+      "meaning": "放弃",
+      "sentence": "Never abandon your dreams."
+    }
+  ]
+}
+
+Requirements:
+- Extract the most useful words or expressions from the material.
+- "_title" must name the field shown as the card heading.
+- Every card must contain the field named by "_title".
+- "_blur" must contain only field names used by the cards.
+- Put the answer fields that learners should reveal in "_blur".
+- "cards" must be a non-empty array.
+- Keep field names consistent across all cards.
+- Use the source material for example sentences when possible.
+- Remove duplicates.
+
+Learning material:
+[PASTE OR ATTACH YOUR MATERIAL HERE]`;
 
     function clearUploadStatus() {
       uploadStatus.textContent = '';
@@ -345,6 +378,36 @@ refreshIcons();
       uploadStatus.textContent = message;
       uploadStatus.className = 'upload-status error';
     }
+
+    async function copyText(text) {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      textArea.style.position = 'fixed';
+      textArea.style.opacity = '0';
+      document.body.appendChild(textArea);
+      textArea.select();
+      const copied = document.execCommand('copy');
+      textArea.remove();
+      if (!copied) throw new Error('Copy is not supported in this browser.');
+    }
+
+    document.getElementById('copyAiPromptBtn').addEventListener('click', async () => {
+      clearUploadStatus();
+      try {
+        await copyText(aiDeckPrompt);
+        copyAiPromptLabel.textContent = 'Prompt copied!';
+        setTimeout(() => {
+          copyAiPromptLabel.textContent = 'Copy AI prompt';
+        }, 2000);
+      } catch {
+        showUploadError('We could not copy the prompt. Please download the template instead.');
+      }
+    });
 
     document.getElementById('selectFileBtn').addEventListener('click', () => {
       clearUploadStatus();

@@ -104,6 +104,11 @@
       background: linear-gradient(145deg, rgba(39, 39, 42, 0.5), rgba(24, 24, 27, 0.3));
     }
 
+    .upload-step.featured {
+      border-color: rgba(185, 255, 102, 0.35);
+      background: linear-gradient(145deg, rgba(185, 255, 102, 0.08), rgba(24, 24, 27, 0.3));
+    }
+
     .upload-step .step-number {
       display: flex;
       align-items: center;
@@ -126,6 +131,31 @@
     .upload-step p {
       color: #a1a1aa;
       font: 400 0.78rem/1.55 'Space Grotesk', sans-serif;
+    }
+
+    .copy-ai-prompt-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      width: 100%;
+      margin-top: 1rem;
+      padding: 0.65rem 0.75rem;
+      border-radius: 0.65rem;
+      background: #B9FF66;
+      color: #18181b;
+      font: 600 0.75rem/1 'Space Grotesk', sans-serif;
+      transition: filter 0.2s, transform 0.2s;
+    }
+
+    .copy-ai-prompt-btn:hover {
+      filter: brightness(0.95);
+      transform: translateY(-1px);
+    }
+
+    .copy-ai-prompt-btn:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
     }
 
     .upload-step code,
