@@ -1,18 +1,21 @@
 import {
   ArrowLeft,
+  Check,
   ChevronDown,
   ChevronUp,
   createIcons,
+  Download,
   ExternalLink,
   HelpCircle,
   Plus,
   Share,
+  Upload,
   X,
 } from 'lucide';
 import { gsap } from 'gsap';
 import { parseStoredDecks, sampleCards, validateDeck } from './deck.js';
 
-const iconSet = { ArrowLeft, ChevronDown, ChevronUp, ExternalLink, HelpCircle, Plus, Share, X };
+const iconSet = { ArrowLeft, Check, ChevronDown, ChevronUp, Download, ExternalLink, HelpCircle, Plus, Share, Upload, X };
 const refreshIcons = () => createIcons({ icons: iconSet });
 
 refreshIcons();
@@ -75,23 +78,22 @@ refreshIcons();
       });
 
       // Add (+) card
-      const addEl = document.createElement('label');
+      const addEl = document.createElement('button');
+      addEl.type = 'button';
       addEl.className = 'add-card rounded-2xl cursor-pointer flex flex-col items-center justify-center aspect-[3/4] gap-3';
-      addEl.setAttribute('for', 'fileInput');
       addEl.innerHTML = `
         <div class="w-10 h-10 rounded-xl border border-zinc-700 flex items-center justify-center">
           <i data-lucide="plus" class="w-5 h-5 text-zinc-500"></i>
         </div>
-        <span class="text-zinc-500 display-font text-xs">Upload JSON</span>
-        <button id="formatHelpInline" type="button" class="mt-1 flex items-center gap-1 text-zinc-600 hover:text-lime-brand transition-colors display-font text-xs">
+        <span class="text-zinc-400 display-font text-xs font-medium">Custom deck</span>
+        <span class="mt-1 flex items-center gap-1 text-zinc-600 display-font text-xs">
           <i data-lucide="help-circle" class="w-3 h-3"></i>
-          <span>Format Guide</span>
-        </button>
+          <span>Prepare & upload</span>
+        </span>
       `;
-      addEl.querySelector('#formatHelpInline').addEventListener('click', (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        openModal(formatModal);
+      addEl.addEventListener('click', () => {
+        clearUploadStatus();
+        openModal(uploadModal);
       });
       grid.appendChild(addEl);
 
@@ -322,9 +324,51 @@ refreshIcons();
     // ==================== FILE UPLOAD ====================
 
     const fileInput = document.getElementById('fileInput');
+    const uploadStatus = document.getElementById('uploadStatus');
+    const templateDeck = {
+      _title: 'word',
+      _blur: ['meaning', 'sentence'],
+      cards: [{
+        word: 'abandon',
+        phonetic: '/əˈbændən/',
+        meaning: '放弃',
+        sentence: 'Never abandon your dreams.',
+      }],
+    };
+
+    function clearUploadStatus() {
+      uploadStatus.textContent = '';
+      uploadStatus.className = 'upload-status hidden';
+    }
+
+    function showUploadError(message) {
+      uploadStatus.textContent = message;
+      uploadStatus.className = 'upload-status error';
+    }
+
+    document.getElementById('selectFileBtn').addEventListener('click', () => {
+      clearUploadStatus();
+      fileInput.click();
+    });
+
+    document.getElementById('downloadTemplateBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(templateDeck, null, 2) + '\n'], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'updowncard-template.json';
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
     fileInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      if (!file.name.toLowerCase().endsWith('.json')) {
+        showUploadError('Choose a file ending in .json.');
+        fileInput.value = '';
+        return;
+      }
       const reader = new FileReader();
       reader.onload = (evt) => {
         try {
@@ -343,10 +387,12 @@ refreshIcons();
             alert('The deck is ready for this session, but it is too large to save in browser storage.');
           }
           renderDeckGrid();
+          closeModalFn(uploadModal);
         } catch (err) {
-          alert('Failed to parse JSON: ' + err.message);
+          showUploadError('This deck is not ready yet: ' + err.message);
         }
       };
+      reader.onerror = () => showUploadError('We could not read this file. Please save it again and retry.');
       reader.readAsText(file);
       fileInput.value = '';
     });
@@ -370,21 +416,21 @@ refreshIcons();
     }
 
     const aboutModal = document.getElementById('aboutModal');
-    const formatModal = document.getElementById('formatModal');
+    const uploadModal = document.getElementById('uploadModal');
 
     // About — from both views
     document.getElementById('aboutLinkLib').addEventListener('click', () => openModal(aboutModal));
     document.getElementById('closeModal').addEventListener('click', () => closeModalFn(aboutModal));
     document.getElementById('modalOverlay').addEventListener('click', () => closeModalFn(aboutModal));
 
-    // Format guide
-    document.getElementById('closeFormatModal').addEventListener('click', () => closeModalFn(formatModal));
-    document.getElementById('formatModalOverlay').addEventListener('click', () => closeModalFn(formatModal));
+    // Custom upload onboarding
+    document.getElementById('closeUploadModal').addEventListener('click', () => closeModalFn(uploadModal));
+    document.getElementById('uploadModalOverlay').addEventListener('click', () => closeModalFn(uploadModal));
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (!aboutModal.classList.contains('hidden')) closeModalFn(aboutModal);
-        if (!formatModal.classList.contains('hidden')) closeModalFn(formatModal);
+        if (!uploadModal.classList.contains('hidden')) closeModalFn(uploadModal);
       }
     });
 
